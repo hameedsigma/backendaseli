@@ -1,0 +1,726 @@
+{
+  "info": {
+    "_postman_id": "a7f0c9d2-3b1e-4f5a-9c84-dapurpejabat001",
+    "name": "Dapur Pejabat POS Backend",
+    "description": "Koleksi REST API backend POS Dapur Pejabat (Express + MySQL, tanpa ORM).\n\n- Base URL: variabel {{base_url}} (default http://localhost:3000/api/v1)\n- Autentikasi: Bearer JWT pada variabel {{token}}, terisi otomatis oleh request \"Login (Admin)\".\n- Semua contoh body konsisten dengan data seed `sot_backend/database/demoData.sql` (password semua user demo: `password123`).\n- Envelope respons: { success, message, data, meta }.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{token}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:3000/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "kasir_token", "value": "" },
+    { "key": "staf_token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/health", "host": ["{{base_url}}"], "path": ["health"] },
+            "description": "GET /health — cek service + koneksi database. Publik. 200 → data.database = \"connected\"."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test(\"Status 200 dan login sukses\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.data.user.role).to.eql('Admin');",
+                  "});",
+                  "if (json && json.data && json.data.token) {",
+                  "    pm.collectionVariables.set('token', json.data.token);",
+                  "    pm.test(\"Token JWT tersimpan ke variable {{token}}\", function () {",
+                  "        pm.expect(pm.collectionVariables.get('token')).to.be.a('string').and.not.empty;",
+                  "    });",
+                  "}",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"raka@dapurpejabat.id\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] },
+            "description": "POST /auth/login — Admin (USR-001 Raka Pratama). Rate limit 5 percobaan/menit/IP. Token JWT otomatis tersimpan ke {{token}} oleh test script. 401 password salah, 403 akun Nonaktif."
+          }
+        },
+        {
+          "name": "Login (Kasir) — RBAC demo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test(\"Login kasir sukses\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(json.data.user.role).to.eql('Kasir');",
+                  "});",
+                  "if (json && json.data && json.data.token) {",
+                  "    pm.collectionVariables.set('kasir_token', json.data.token);",
+                  "}",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"mira@dapurpejabat.id\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] },
+            "description": "POST /auth/login — Kasir (USR-002 Mira Lestari). Token tersimpan ke {{kasir_token}} untuk uji RBAC (mis. 403 saat mengakses /users)."
+          }
+        },
+        {
+          "name": "Login (Staf Operasional) — RBAC demo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test(\"Login staf sukses\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(json.data.user.role).to.eql('Staf Operasional');",
+                  "});",
+                  "if (json && json.data && json.data.token) {",
+                  "    pm.collectionVariables.set('staf_token', json.data.token);",
+                  "}",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"dimas@dapurpejabat.id\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] },
+            "description": "POST /auth/login — Staf Operasional (USR-003 Dimas Saputra). Token tersimpan ke {{staf_token}} untuk uji PUT /orders/:id (diizinkan) vs approve (403)."
+          }
+        },
+        {
+          "name": "Profil Saya (auth/me)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Profil pengguna\", function () { pm.response.to.have.status(200); });",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/auth/me", "host": ["{{base_url}}"], "path": ["auth", "me"] },
+            "description": "GET /auth/me — semua peran login. 401 bila token hilang/expired."
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{base_url}}/auth/logout", "host": ["{{base_url}}"], "path": ["auth", "logout"] },
+            "description": "POST /auth/logout — semua peran login."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Form Publik (tanpa auth)",
+      "item": [
+        {
+          "name": "Kirim Permintaan Pesanan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Permintaan diterima (201)\", function () { pm.response.to.have.status(201); });",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Budi Santoso\",\n  \"customerPhone\": \"0812-9999-8888\",\n  \"requestDetail\": \"Nasi kotak 40 porsi untuk acara arisan\",\n  \"portions\": 40,\n  \"scheduledDate\": \"2026-12-20\",\n  \"scheduledTime\": \"12:00\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/public/orders", "host": ["{{base_url}}"], "path": ["public", "orders"] },
+            "description": "POST /public/orders — form pelanggan tanpa auth, rate limited. Respons 201 memuat orderId (format DP-YYMMDD-NNN), status \"Menunggu evaluasi\", dan waLink. 422 bila portions < 1 atau field kosong. Simpan orderId dari respons untuk request Orders di bawah."
+          }
+        },
+        {
+          "name": "Pengaturan Publik",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/public/settings", "host": ["{{base_url}}"], "path": ["public", "settings"] },
+            "description": "GET /public/settings — whitelist key publik (adminWhatsapp, businessName) tanpa auth."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "Daftar Pesanan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/orders?status=Menunggu%20evaluasi&search=&page=1&limit=10",
+              "host": ["{{base_url}}"],
+              "path": ["orders"],
+              "query": [
+                { "key": "status", "value": "Menunggu evaluasi", "description": "ENUM status; opsional" },
+                { "key": "search", "value": "", "description": "cari nama/ID/telepon; opsional" },
+                { "key": "page", "value": "1", "description": "default 1" },
+                { "key": "limit", "value": "10", "description": "default 10" }
+              ]
+            },
+            "description": "GET /orders — Admin, Kasir, Staf Operasional. meta paginasi { page, limit, total, totalPages }."
+          }
+        },
+        {
+          "name": "Detail Pesanan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/orders/DP-261112-008", "host": ["{{base_url}}"], "path": ["orders", "DP-261112-008"] },
+            "description": "GET /orders/:id — Admin/Kasir/Staf. Sertakan array transactions terkait. Contoh ID: DP-261112-008 (seed, status Menunggu evaluasi). 404 bila tidak ditemukan."
+          }
+        },
+        {
+          "name": "Update Evaluasi & Estimasi",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kitchenEvaluation\": \"Bahan tersedia. Dapur siap melayani.\",\n  \"estimateAmount\": 1300000\n}"
+            },
+            "url": { "raw": "{{base_url}}/orders/DP-261112-008", "host": ["{{base_url}}"], "path": ["orders", "DP-261112-008"] },
+            "description": "PUT /orders/:id — Admin dan Staf Operasional (Kasir 403). Semua field opsional; hanya kirim yang diubah. 422 bila estimateAmount < 0; 409 bila order Ditolak/Selesai."
+          }
+        },
+        {
+          "name": "Setujui Pesanan (approve)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estimateAmount\": 1400000,\n  \"kitchenEvaluation\": \"Bahan tersedia, jadwal aman.\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/orders/DP-261112-008/approve", "host": ["{{base_url}}"], "path": ["orders", "DP-261112-008", "approve"] },
+            "description": "POST /orders/:id/approve — Admin only. Order berubah ke \"Menunggu pembayaran\". 422 bila estimateAmount tidak dikirim / 0; 409 bila status bukan Menunggu evaluasi."
+          }
+        },
+        {
+          "name": "Tolak Pesanan (reject)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rejectionReason\": \"Bahan baku tidak tersedia sesuai tanggal permintaan.\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/orders/DP-261111-003/reject", "host": ["{{base_url}}"], "path": ["orders", "DP-261111-003", "reject"] },
+            "description": "POST /orders/:id/reject — Admin only. Order berubah \"Ditolak\", paymentStatus \"Tidak ada\". 422 bila rejectionReason kosong; 409 bila status bukan Menunggu evaluasi. Contoh memakai seed DP-261111-003 (Menunggu evaluasi)."
+          }
+        },
+        {
+          "name": "Verifikasi Pembayaran (verify-payment)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"methodName\": \"Transfer bank\",\n  \"transactionNote\": \"Bukti via WA jam 09.14\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/orders/DP-261112-007/verify-payment", "host": ["{{base_url}}"], "path": ["orders", "DP-261112-007", "verify-payment"] },
+            "description": "POST /orders/:id/verify-payment — Admin only. Satu transaksi SQL: order menjadi \"Diproses dapur\" + paymentStatus \"Lunas\", sekaligus upsert transaksi Lunas. 409 bila status bukan Menunggu pembayaran. Contoh memakai seed DP-261112-007 (Menunggu pembayaran)."
+          }
+        },
+        {
+          "name": "Selesaikan Pesanan (complete)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{base_url}}/orders/DP-261112-006/complete", "host": ["{{base_url}}"], "path": ["orders", "DP-261112-006", "complete"] },
+            "description": "POST /orders/:id/complete — Admin only. Order menjadi \"Selesai\". 409 bila status bukan Diproses dapur. Contoh memakai seed DP-261112-006 (Diproses dapur, Lunas)."
+          }
+        },
+        {
+          "name": "Link WhatsApp (wa-link)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/orders/DP-261112-008/wa-link?template=orderApproved",
+              "host": ["{{base_url}}"],
+              "path": ["orders", "DP-261112-008", "wa-link"],
+              "query": [
+                { "key": "template", "value": "orderApproved", "description": "contact | orderApproved | orderRejected | paymentVerified | orderReady | statusUpdate" }
+              ]
+            },
+            "description": "GET /orders/:id/wa-link — Admin/Kasir. Respons memuat waLink (https://wa.me/62...) dan messageBody dengan variabel terisi."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transactions",
+      "item": [
+        {
+          "name": "Catat Transaksi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Transaksi dicatat (201)\", function () { pm.response.to.have.status(201); });",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"DP-261112-008\",\n  \"customerName\": \"Nadia Putri\",\n  \"amount\": 1225000,\n  \"methodId\": \"PM-001\",\n  \"categoryId\": \"CAT-001\",\n  \"paymentStatus\": \"Lunas\",\n  \"note\": \"Bayar penuh via BCA\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/transactions", "host": ["{{base_url}}"], "path": ["transactions"] },
+            "description": "POST /transactions — Admin & Kasir. ID otomatis TRX-YYMMDD-NNN. orderId boleh null (penjualan langsung); bila paymentStatus \"Lunas\" dan order terkait berstatus \"Menunggu pembayaran\", order otomatis \"Diproses dapur\". Contoh alternatif tanpa pesanan: { \"customerName\": \"Pelanggan Umum\", \"amount\": 250000, \"methodId\": \"PM-002\", \"categoryId\": \"CAT-002\", \"paymentStatus\": \"Lunas\", \"note\": \"Walk-in\" }. 422 amount <= 0 / method & category tidak dikenal."
+          }
+        },
+        {
+          "name": "Daftar Transaksi (filter histori)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/transactions?search=&from=2026-11-01&to=2026-11-30&status=Lunas&categoryId=CAT-001&page=1&limit=10",
+              "host": ["{{base_url}}"],
+              "path": ["transactions"],
+              "query": [
+                { "key": "search", "value": "", "description": "nama/ID transaksi/ID order; opsional" },
+                { "key": "from", "value": "2026-11-01", "description": "YYYY-MM-DD; opsional" },
+                { "key": "to", "value": "2026-11-30", "description": "YYYY-MM-DD; opsional" },
+                { "key": "status", "value": "Lunas", "description": "opsional" },
+                { "key": "categoryId", "value": "CAT-001", "description": "opsional" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            },
+            "description": "GET /transactions — Admin & Kasir. Format from/to selain YYYY-MM-DD menghasilkan 400."
+          }
+        },
+        {
+          "name": "Detail Transaksi",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/transactions/TRX-261112-006", "host": ["{{base_url}}"], "path": ["transactions", "TRX-261112-006"] },
+            "description": "GET /transactions/:id — Admin & Kasir. Detail + ringkasan order bila orderId terisi. Ganti ID sesuai hasil seed/POST (seed memuat TRX-261112-003 s.d. TRX-261112-009)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users (Admin only)",
+      "item": [
+        {
+          "name": "Daftar Pengguna",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/users", "host": ["{{base_url}}"], "path": ["users"] },
+            "description": "GET /users — Admin only (401 tanpa token, 403 untuk Kasir/Staf). Respons tanpa password_hash."
+          }
+        },
+        {
+          "name": "Buat Pengguna",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Yuni Aulia\",\n  \"email\": \"yuni@dapurpejabat.id\",\n  \"phone\": \"0811-0005-0005\",\n  \"password\": \"rahasia123\",\n  \"role\": \"Kasir\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/users", "host": ["{{base_url}}"], "path": ["users"] },
+            "description": "POST /users — Admin only. 201; 409 email duplikat; 422 nama/email/password (< 8 karakter)/role tidak valid."
+          }
+        },
+        {
+          "name": "Detail Pengguna",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/users/USR-002", "host": ["{{base_url}}"], "path": ["users", "USR-002"] },
+            "description": "GET /users/:userId — Admin only. Contoh: USR-002 Mira Lestari (Kasir)."
+          }
+        },
+        {
+          "name": "Perbarui Pengguna",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Yuni Aulia S.\",\n  \"role\": \"Admin\",\n  \"accountStatus\": \"Aktif\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/users/USR-002", "host": ["{{base_url}}"], "path": ["users", "USR-002"] },
+            "description": "PUT /users/:userId — Admin only. Field opsional: fullName, phone, role, accountStatus (Aktif/Nonaktif)."
+          }
+        },
+        {
+          "name": "Hapus / Nonaktifkan Pengguna",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{base_url}}/users/USR-002", "host": ["{{base_url}}"], "path": ["users", "USR-002"] },
+            "description": "DELETE /users/:userId — Admin only. Soft delete (accountStatus Nonaktif) bila user masih memiliki data terkait; hard delete bila bebas. Respons 200."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Master Data",
+      "item": [
+        {
+          "name": "Payment Methods",
+          "item": [
+            {
+              "name": "Daftar Metode Pembayaran",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": { "raw": "{{base_url}}/payment-methods", "host": ["{{base_url}}"], "path": ["payment-methods"] },
+                "description": "GET /payment-methods — semua role login. Seed: PM-001 Transfer bank, PM-002 QRIS."
+              }
+            },
+            {
+              "name": "Buat Metode Pembayaran",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"methodName\": \"Tunai\",\n  \"description\": \"Pembayaran tunai di lokasi/kasir\",\n  \"isActive\": true\n}"
+                },
+                "url": { "raw": "{{base_url}}/payment-methods", "host": ["{{base_url}}"], "path": ["payment-methods"] },
+                "description": "POST /payment-methods — Admin only. ID otomatis PM-xxx. 422 bila methodName kosong."
+              }
+            },
+            {
+              "name": "Perbarui Metode Pembayaran",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"methodName\": \"QRIS\",\n  \"description\": \"Scan QRIS dari aplikasi dompet digital\",\n  \"isActive\": true\n}"
+                },
+                "url": { "raw": "{{base_url}}/payment-methods/PM-002", "host": ["{{base_url}}"], "path": ["payment-methods", "PM-002"] },
+                "description": "PUT /payment-methods/:methodId — Admin only. 404 bila ID tidak dikenal."
+              }
+            },
+            {
+              "name": "Hapus Metode Pembayaran",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": { "raw": "{{base_url}}/payment-methods/PM-002", "host": ["{{base_url}}"], "path": ["payment-methods", "PM-002"] },
+                "description": "DELETE /payment-methods/:methodId — Admin only. 409 bila masih dipakai transaksi (seed memakai PM-002 di beberapa transaksi)."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bank Accounts",
+          "item": [
+            {
+              "name": "Daftar Rekening Bank",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": { "raw": "{{base_url}}/bank-accounts", "host": ["{{base_url}}"], "path": ["bank-accounts"] },
+                "description": "GET /bank-accounts — semua role login. Seed: BCA (aktif) dan Mandiri (nonaktif)."
+              }
+            },
+            {
+              "name": "Buat Rekening Bank",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bankName\": \"BNI\",\n  \"accountNumber\": \"555 123 4567\",\n  \"accountHolder\": \"Dapur Pejabat\",\n  \"isActive\": true\n}"
+                },
+                "url": { "raw": "{{base_url}}/bank-accounts", "host": ["{{base_url}}"], "path": ["bank-accounts"] },
+                "description": "POST /bank-accounts — Admin only. bankName, accountNumber, accountHolder wajib; 422 bila ada yang kosong."
+              }
+            },
+            {
+              "name": "Perbarui Rekening Bank",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountHolder\": \"Dapur Pejabat\",\n  \"isActive\": true\n}"
+                },
+                "url": { "raw": "{{base_url}}/bank-accounts/2", "host": ["{{base_url}}"], "path": ["bank-accounts", "2"] },
+                "description": "PUT /bank-accounts/:accountId — Admin only. accountHolder sama dengan seed Dapur Pejabat; contoh mengaktifkan rekening Mandiri (id 2)."
+              }
+            },
+            {
+              "name": "Hapus Rekening Bank",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": { "raw": "{{base_url}}/bank-accounts/2", "host": ["{{base_url}}"], "path": ["bank-accounts", "2"] },
+                "description": "DELETE /bank-accounts/:accountId — Admin only. 404 bila tidak ditemukan."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Transaction Categories",
+          "item": [
+            {
+              "name": "Daftar Kategori Transaksi",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": { "raw": "{{base_url}}/transaction-categories", "host": ["{{base_url}}"], "path": ["transaction-categories"] },
+                "description": "GET /transaction-categories — semua role login. Seed: CAT-001 Pembayaran pesanan, CAT-002 Penjualan langsung, CAT-003 DP / Uang muka, CAT-004 Pelunasan."
+              }
+            },
+            {
+              "name": "Buat Kategori Transaksi",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"categoryName\": \"Biaya bahan baku\",\n  \"description\": \"Pengeluaran pembelian bahan dapur\"\n}"
+                },
+                "url": { "raw": "{{base_url}}/transaction-categories", "host": ["{{base_url}}"], "path": ["transaction-categories"] },
+                "description": "POST /transaction-categories — Admin only. ID otomatis CAT-xxx. 422 bila categoryName kosong."
+              }
+            },
+            {
+              "name": "Perbarui Kategori Transaksi",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"categoryName\": \"Pelunasan\",\n  \"description\": \"Sisa pelunasan setelah DP\"\n}"
+                },
+                "url": { "raw": "{{base_url}}/transaction-categories/CAT-004", "host": ["{{base_url}}"], "path": ["transaction-categories", "CAT-004"] },
+                "description": "PUT /transaction-categories/:categoryId — Admin only. 404 bila ID tidak dikenal."
+              }
+            },
+            {
+              "name": "Hapus Kategori Transaksi",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": { "raw": "{{base_url}}/transaction-categories/CAT-004", "host": ["{{base_url}}"], "path": ["transaction-categories", "CAT-004"] },
+                "description": "DELETE /transaction-categories/:categoryId — Admin only. 409 bila masih dipakai transaksi."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "WA Templates",
+      "item": [
+        {
+          "name": "Daftar Template",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/wa-templates", "host": ["{{base_url}}"], "path": ["wa-templates"] },
+            "description": "GET /wa-templates — Admin & Kasir. Seed keys: contact, orderApproved, orderRejected, paymentVerified, orderReady, statusUpdate."
+          }
+        },
+        {
+          "name": "Perbarui Template",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"messageBody\": \"Halo {nama}! Pesanan {id_pesanan} sudah siap dan akan diantar pukul {waktu}. Terima kasih telah memesan di Dapur Pejabat!\",\n  \"isActive\": true\n}"
+            },
+            "url": { "raw": "{{base_url}}/wa-templates/orderReady", "host": ["{{base_url}}"], "path": ["wa-templates", "orderReady"] },
+            "description": "PUT /wa-templates/:templateKey — Admin only. Variabel yang didukung: {nama}, {id_pesanan}, {detail}, {porsi}, {tanggal}, {waktu}, {total}, {alasan}, {status}. 404 bila key tidak dikenal."
+          }
+        },
+        {
+          "name": "Reset Template ke Default",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{base_url}}/wa-templates/orderReady/reset", "host": ["{{base_url}}"], "path": ["wa-templates", "orderReady", "reset"] },
+            "description": "POST /wa-templates/:templateKey/reset — Admin only. Mengembalikan isi template ke default seed. 404 bila key tidak dikenal."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard & Reports",
+      "item": [
+        {
+          "name": "Statistik Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/dashboard/stats", "host": ["{{base_url}}"], "path": ["dashboard", "stats"] },
+            "description": "GET /dashboard/stats — Admin & Kasir. data: totalOrders, waitingAction, inProgress, completed, rejected, revenueLunas."
+          }
+        },
+        {
+          "name": "Aktivitas Terbaru",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/dashboard/activity", "host": ["{{base_url}}"], "path": ["dashboard", "activity"] },
+            "description": "GET /dashboard/activity — Admin only. 5 pesanan terbaru (format baris daftar order)."
+          }
+        },
+        {
+          "name": "Rekap Laporan (summary)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/summary?period=bulanan&categoryId=CAT-001",
+              "host": ["{{base_url}}"],
+              "path": ["reports", "summary"],
+              "query": [
+                { "key": "period", "value": "bulanan", "description": "harian | mingguan | bulanan" },
+                { "key": "categoryId", "value": "CAT-001", "description": "filter kategori opsional (CAT-001..CAT-004)" }
+              ]
+            },
+            "description": "GET /reports/summary — Admin & Kasir. data: countTransactions, countLunas, totalLunas, averageLunas, byCategory[], byMethod[]."
+          }
+        },
+        {
+          "name": "Ekspor Laporan CSV",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/export?format=csv&period=bulanan",
+              "host": ["{{base_url}}"],
+              "path": ["reports", "export"],
+              "query": [
+                { "key": "format", "value": "csv", "description": "csv" },
+                { "key": "period", "value": "bulanan", "description": "harian | mingguan | bulanan" }
+              ]
+            },
+            "description": "GET /reports/export — Admin only. Respons text/csv (attachment laporan-<period>.csv); kolom: transaction_id, order_id, customer_name, transaction_date, amount, method_name, category_name, payment_status. Di Postman, lihat hasil pada tab response Body (Save to file untuk unduh)."
+          }
+        }
+      ]
+    }
+  ]
+}

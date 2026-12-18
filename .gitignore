@@ -1,0 +1,15 @@
+# Dependensi
+node_modules/
+
+# Secret & environment
+.env
+backend/.env
+*.env.local
+
+# Log
+*.log
+npm-debug.log
+
+# Sistem / editor
+.DS_Store
+Thumbs.db
